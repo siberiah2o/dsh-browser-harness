@@ -1,0 +1,84 @@
+{
+  "name": "dsh-browser-harness",
+  "version": "0.1.0",
+  "description": "AGY 风格浏览器控制插件：dsh Desktop 原生右侧栏嵌入式浏览器、页内实时自动思考流与聚光光标、离屏 Set-of-Marks 视觉标注与人机接力（同时附带独立 Chrome MV3 扩展）",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/siberiah2o/dsh-browser-harness.git"
+  },
+  "homepage": "https://github.com/siberiah2o/dsh-browser-harness#readme",
+  "license": "MIT",
+  "icon": "./icon.png",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "lib",
+    "dist",
+    "icon.png",
+    "cordis.patch.yml"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-api-session-controller",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-sidebar-right",
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ],
+      "platform": "web"
+    }
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "browser",
+    "cdp",
+    "agent"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "pretest": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "npm run build && npm test",
+    "install:dsh": "npm run build && node scripts/install-dsh-desktop.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.0",
+    "@deepseek-ai/schemastery": "^3.18.0",
+    "@deepseek-ai/dsh-tools": ">=0.1.0",
+    "@deepseek-ai/dsh-system-prompt": ">=0.1.0",
+    "@deepseek-ai/dsh-commands": ">=0.1.0",
+    "@deepseek-ai/dsh-client-connection": ">=0.1.0",
+    "@deepseek-ai/dsh-client-locale": ">=0.1.0",
+    "@deepseek-ai/dsh-client-ui-renderer": ">=0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-commands": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-connection": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-locale": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-renderer": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

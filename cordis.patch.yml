@@ -1,0 +1,4 @@
+# Bundle patch for dsh-browser-harness: mounts the AGY Browser Harness host plugin into the dsh profile stack.
+- insert:
+    - id: dsh-browser-harness
+      name: 'dsh-browser-harness'

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepSeek Browser Harness</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-logo">DS</div>
+        <div class="brand-meta">
+          <div class="brand-title-row">
+            <span class="brand-title">DeepSeek Harness</span>
+            <span id="statusBadge" class="status-badge idle">待命</span>
+          </div>
+          <div id="modelSubLabel" class="brand-sub">deepseek-flash · 智能混合</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btnSomPreview" class="icon-btn" title="在当前网页预览 [ref] 元素角标">
+          <span>#</span>
+        </button>
+        <button id="btnCdpToggle" class="icon-btn" title="按需挂载 / 卸载 CDP 调试器">
+          <span>CDP</span>
+        </button>
+        <button id="btnExport" class="icon-btn" title="导出当前会话轨迹 (Markdown)">
+          <span>⇩</span>
+        </button>
+        <button id="btnReset" class="icon-btn" title="新建会话">
+          <span>＋</span>
+        </button>
+        <button id="btnSettings" class="icon-btn" title="Harness 设置与安全护栏">
+          <span>⚙</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Multi-Tab Target Selector Bar -->
+    <div class="tab-bar">
+      <span class="tab-bar-label">受控页</span>
+      <select id="tabSelect" class="tab-select" title="选择要由 DeepSeek 操控的浏览器标签页"></select>
+      <button id="btnRefreshTabs" class="mini-btn" title="刷新标签页列表">↻</button>
+    </div>
+
+    <!-- Main Timeline Stream -->
+    <main id="timeline" class="timeline"></main>
+
+    <!-- Dynamic Guardrail / Human Handoff / Active Control Dock -->
+    <section id="dockArea" class="dock-area hidden"></section>
+
+    <!-- Bottom Prompt Composer -->
+    <footer class="composer">
+      <div class="composer-box">
+        <textarea
+          id="promptInput"
+          rows="2"
+          placeholder="输入要让 DeepSeek 在浏览器中完成的任务… (Enter 发送，Shift+Enter 换行)"
+        ></textarea>
+        <div class="composer-footer">
+          <div id="usageStats" class="usage-stats">快捷键 Alt+K / ⌘⇧K 唤起悬浮栏</div>
+          <div class="composer-btns">
+            <button id="btnStopInline" class="btn-stop hidden" type="button">■ 停止</button>
+            <button id="btnSend" class="btn-send" type="button">运行 ↵</button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings Slide-over Drawer -->
+  <div id="settingsDrawer" class="drawer hidden">
+    <div class="drawer-header">
+      <h2>Harness 配置与安全护栏</h2>
+      <button id="btnCloseSettings" class="icon-btn" title="关闭">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="field-group">
+        <label for="cfgApiKey">DeepSeek API Key <span class="req">*</span></label>
+        <div class="input-with-btn">
+          <input id="cfgApiKey" type="password" placeholder="sk-..." autocomplete="off" />
+          <button id="btnToggleKeyVis" type="button" class="mini-btn">显示</button>
+        </div>
+        <small>仅保存在你本地浏览器的 <code>chrome.storage.local</code> 中，绝不经过任何第三方服务器。</small>
+      </div>
+
+      <div class="field-group">
+        <label for="cfgBaseUrl">API Base URL</label>
+        <input id="cfgBaseUrl" type="text" placeholder="https://api.deepseek.com" />
+        <small>官方默认为 <code>https://api.deepseek.com</code>，也可填兼容网关地址（如含 <code>/v1</code>）。</small>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="cfgModel">预设模型</label>
+          <select id="cfgModel"></select>
+        </div>
+        <div class="field-group">
+          <label for="cfgEffort">思考强度 (Thinking)</label>
+          <select id="cfgEffort">
+            <option value="low">Low (极速推荐)</option>
+            <option value="high">High (深度规划)</option>
+            <option value="max">Max (极限推理)</option>
+            <option value="off">Off (关闭思考)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="cfgCustomModel">自定义模型 ID（可选，填写后优先覆盖上方预设）</label>
+        <input id="cfgCustomModel" type="text" placeholder="留空则使用上方所选预设模型" />
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label for="cfgControlMode">底层操控模式</label>
+          <select id="cfgControlMode">
+            <option value="hybrid">智能混合 (DOM优先 + 按需CDP)</option>
+            <option value="dom-only">纯轻量 DOM (绝不挂载调试条)</option>
+            <option value="cdp-always">全程 CDP 硬件事件模式</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="cfgMaxSteps">单轮最大步数</label>
+          <input id="cfgMaxSteps" type="number" min="3" max="100" value="30" />
+        </div>
+      </div>
+
+      <div class="toggles-card">
+        <label class="toggle-row">
+          <span>启用多模态视觉截图（供 <code>deepseek-flash</code> 看图感知）</span>
+          <input id="cfgEnableVision" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>执行时在网页上显示 <code>[ref]</code> 元素角标（Set-of-Marks）</span>
+          <input id="cfgShowSom" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>允许在网页内按 <code>Cmd/Ctrl + K</code> 唤起 Mac 悬浮命令栏</span>
+          <input id="cfgSpotlight" type="checkbox" checked />
+        </label>
+        <label class="toggle-row">
+          <span>高敏操作拦截确认（支付/删除/密码框/执行自定义 JS）</span>
+          <input id="cfgConfirmRisk" type="checkbox" checked />
+        </label>
+      </div>
+
+      <div class="field-group">
+        <label for="cfgDomainPolicy">域名访问策略</label>
+        <select id="cfgDomainPolicy">
+          <option value="allow-all-except-blocked">允许所有常规网页（黑名单域名需手动确认）</option>
+          <option value="allowlist-only">严格白名单模式（非白名单域名均需确认）</option>
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="cfgBlocklist">敏感域名黑名单（每行一个，支持 <code>*.alipay.com</code> 通配）</label>
+        <textarea id="cfgBlocklist" rows="3"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label for="cfgAllowlist">信任域名白名单（每行一个，仅严格白名单模式生效）</label>
+        <textarea id="cfgAllowlist" rows="3"></textarea>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <span id="saveToast" class="save-toast"></span>
+      <button id="btnSaveSettings" class="btn-send" type="button">保存配置</button>
+    </div>
+  </div>
+
+  <!-- Screenshot Lightbox Modal -->
+  <div id="lightbox" class="lightbox hidden">
+    <img id="lightboxImg" src="" alt="Screenshot preview" />
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
